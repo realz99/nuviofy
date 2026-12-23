@@ -37,6 +37,7 @@ typedef enum {
   // values of the others do not change.
   MENU_FILMES,
   MENU_SERIES,
+  MENU_RBTV,
   MENU_N
 } MenuDestino;
 

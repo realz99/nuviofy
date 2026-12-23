@@ -898,5 +898,5 @@ int rbtv_adblock_iniciar(void) {
   } else {
     hostset_free(&novo);
   }
-  return g_ad.n > 0;
+  return rbtv_adblock_pronto();
 }

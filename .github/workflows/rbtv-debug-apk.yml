@@ -1,0 +1,32 @@
+name: RBTV debug APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android build packages
+        run: sdkmanager 'ndk;27.2.12479018' 'platforms;android-35' 'build-tools;35.0.0' 'cmake;3.22.1'
+      - name: Build native dependencies
+        env:
+          NUVIO_ANDROID_JOBS: '3'
+        run: bash tools/android/deps.sh
+      - name: Build debug APKs
+        env:
+          NUVIO_APK_LITE: '1'
+          NUVIO_RUST_MKVCORE: '0'
+          NUVIO_ANDROID_JOBS: '3'
+          NUVIO_BUILD_JOBS: '3'
+        run: bash tools/android.sh --debug-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nuviofy-rbtv-debug-apks
+          path: build/android/*-debug.apk
+          if-no-files-found: error

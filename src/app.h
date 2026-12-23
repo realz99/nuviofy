@@ -22,7 +22,8 @@ typedef enum {
   TELA_PLAYER, TELA_SOCIAL, TELA_ADDONS, TELA_AGENDA,
   TELA_AUDIO_CALIB,  // Casa (2026-12-12): audio sync check (audcalib.c)
   TELA_LIVETV_DIAG,  // diagnostico da Live TV (livetvdiag.c)
-  TELA_PLUGINS       // plugins Nuvio (pluginsui.c, F09)
+  TELA_PLUGINS,      // plugins Nuvio (pluginsui.c, F09)
+  TELA_RBTV
 } Tela;
 
 int  app_iniciar(const char *dirArte);

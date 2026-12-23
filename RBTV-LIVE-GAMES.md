@@ -16,23 +16,20 @@ The RBTV+ app itself was decompiled and audited first (see [RBtv++ APK audit](#r
 | `src/rbtv.h` | Public API: `RbtvGame`, `RbtvStream`, `rbtv_ao_vivo`, `rbtv_streams`, `rbtv_url_decodificar`, `rbtv_rot47`, `rbtv_estado`, `rbtv_esporte`, `rbtv_liga_id`, and the ad-block functions. |
 | `src/rbtv.c` | RBTV+ feed client (protobuf reader, version token, live feed across all sport types, match detail, stream detail, ROT47 URL decode) and the StevenBlack hosts parser/matcher (`rbtv_adblock_iniciar`, `rbtv_adblock_bloqueado`, `rbtv_adblock_url_bloqueada`). |
 | `src/rede.c`, `src/rede_pedido.inc` | `rede_pedir` refuses blocked hosts before any connection (`rbtv_adblock_url_bloqueada`). |
-| `src/app.c` | `rbtv_adblock_iniciar()` runs once at start-up on a detached worker thread. |
+| `src/app.c` | Starts and refreshes ad blocking on a detached worker; routes RBTV+ selection to the existing player with stream headers. |
+| `src/rbtvui.c`, `src/rbtvui.h`, `src/menu.c`, `src/menu.h` | RBTV+ Live Games destination, yellow icon, game list and stream picker. Feed requests run on workers; the selected HLS URL and headers go to the existing player. |
 | `deploy/app/art/icones/rbtv.png`, `mt_rbtv.png` | Yellow RBTV icon for the menu (square icon and line-menu variant). |
 | `android/app/src/main/res/drawable-nodpi/rbtv_logo.png`, `rbtv_wordmark.png` | Yellow RBTV icon and "RBTV+" wordmark for the Android resources. |
 
 ### How it behaves
 
-- At start-up the app fetches the StevenBlack hosts list on a worker thread and keeps the parsed domain set in memory. Every request made through `rede_pedir` checks the host (and its parent domains) first; a blocked host fails as a transport error without opening a socket. The AdMaven / MBridge / Mintegral domains are blocked even before the list arrives.
+- At start-up the app fetches the StevenBlack hosts list on a worker thread, keeps the parsed domain set in memory, and refreshes it daily while open. Every request made through `rede_pedir` checks the host (and its parent domains) first; a blocked host fails as a transport error without opening a socket. The AdMaven / MBridge / Mintegral domains are blocked even before the list arrives.
 - The RBTV+ feed client is a self-contained C module: `rbtv_ao_vivo()` returns every live and upcoming game across all sport types (with live scores and stream availability), and `rbtv_streams(game)` resolves the game's playable streams (direct HLS URLs with their headers). `rbtv_url_decodificar()` decodes the feed's ROT47 stream URLs.
 - Because playback is a plain HLS URL, the RBtv++ app is never launched and its ad SDK is never loaded.
 
-### Remaining UI wiring (not compiled on the original machine)
+### Live Games screen
 
-The module and the ad-block hook are in place and `src/rbtv.c` was syntax-checked with the NDK clang (`-fsyntax-only -std=c11 -Wall -Wextra`). The full APK build needs Linux + Android SDK + NDK r27 + CMake + Ninja + SDL2 (`tools/android/deps.sh`, `tools/android.sh`), which was not available on the Windows machine this fork was prepared on. To finish the on-screen integration:
-
-1. Add a `MENU_RBTV` destination to `menu.h` (before `MENU_N`) and to `menu.c`: `ROTULOS` ("RBTV+"), the `icone` and `iconeTraco` name arrays (`"rbtv"` / `"mt_rbtv"`), and `TV_ORDEM` / `LAT_ORDEM` (and optionally the `NUV` list in `topoLista`).
-2. Add a `TELA_RBTV` screen in `app.c` (enum, `trocarTela`, draw and key handling) that calls `rbtv_ao_vivo()` on a worker, lists the games by sport with live scores, calls `rbtv_streams()` for the selected game, and plays the chosen stream's URL (with its `headers`) through the existing player.
-3. Rebuild with `tools/android.sh` and publish the APK.
+Choose **RBTV+ ao vivo** beside Guia TV in the navigation. The screen shows games by sport, league and score, refreshes every 30 seconds while open, and resolves streams on a worker after a game is selected. Choose a stream to play its direct HLS URL in the normal player with the feed's request headers. Back returns from the stream picker to games, then to Home.
 
 ---
 

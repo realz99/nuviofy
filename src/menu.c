@@ -131,7 +131,7 @@ static float menuEscala(void) {
 // "Inicio" without an accent was a Portuguese error ON SCREEN. And it is "Busca", not "Buscar":
 // the other three are nouns (Biblioteca, Ajustes) and the verb stood out.
 // Labels and order checked against the reference.
-static const char *ROTULOS[MENU_N] = { "Início", "Explorar", "Guia TV", "Busca", "Biblioteca", "Agenda", "Perfil e Stats", "Ajustes", "Filmes", "Séries" };
+static const char *ROTULOS[MENU_N] = { "Início", "Explorar", "Guia TV", "Busca", "Biblioteca", "Agenda", "Perfil e Stats", "Ajustes", "Filmes", "Séries", "RBTV+ ao vivo" };
 
 // HIDDEN ITEM (#162): Explorar, Guia, Agenda and Perfil disappear from the bar when
 // turned off in Ajustes. Inicio, Busca, Biblioteca and Ajustes always stay, since without Ajustes
@@ -660,7 +660,7 @@ void menu_atualizar(float dt, Uint32 agora) {
 static void icone(int d, float cx, float cy, float s, float r, float g, float b, float a) {
   // `portal` is already an embedded SVG and reads as an entry to a discovery;
   // keeping the real icon avoids inventing an SDF glyph and duplicating the one for Busca.
-  static const char *nomes[MENU_N] = {"menu_home", "portal", "menu_guide", "menu_search", "menu_library", "menu_agenda", "menu_profile", "menu_settings", "aj_film", "aj_tv-minimal-play"};
+  static const char *nomes[MENU_N] = {"menu_home", "portal", "menu_guide", "menu_search", "menu_library", "menu_agenda", "menu_profile", "menu_settings", "aj_film", "aj_tv-minimal-play", "rbtv"};
   if (d < 0 || d >= MENU_N) return;
   gfx_icone((GfxRect){cx-s*.5f, cy-s*.5f, s, s}, nomes[d], r, g, b, a);
 }
@@ -669,7 +669,7 @@ static void icone(int d, float cx, float cy, float s, float r, float g, float b,
 // The icons of the CLASSIC bar: the line ones from the mockup (tools/icones-menu.sh).
 // The Dinamica still calls icone(), with the usual menu_*.png.
 static void iconeTraco(int d, float cx, float cy, float s, float r, float g, float b, float a) {
-  static const char *nomes[MENU_N] = {"mt_inicio", "mt_explorar", "mt_guia", "mt_busca", "mt_biblioteca", "mt_agenda", "mt_perfil", "mt_ajustes", "aj_film", "aj_tv-minimal-play"};
+  static const char *nomes[MENU_N] = {"mt_inicio", "mt_explorar", "mt_guia", "mt_busca", "mt_biblioteca", "mt_agenda", "mt_perfil", "mt_ajustes", "aj_film", "aj_tv-minimal-play", "rbtv"};
   if (d < 0 || d >= MENU_N) return;
   gfx_icone((GfxRect){cx-s*.5f, cy-s*.5f, s, s}, nomes[d], r, g, b, a);
 }
@@ -948,13 +948,13 @@ static int tvAtivo(void) { return tvDinamica() || lat; }
 // Order of the original: Inicio, Busca, Explorar... (the rest follows the order of the app).
 static const int TV_ORDEM[MENU_N] = {
   MENU_INICIO, MENU_FILMES, MENU_SERIES, MENU_BUSCAR, MENU_EXPLORAR, MENU_GUIA, MENU_AGENDA,
-  MENU_BIBLIOTECA, MENU_PERFIL, MENU_AJUSTES
+  MENU_BIBLIOTECA, MENU_PERFIL, MENU_AJUSTES, MENU_RBTV
 };
 // Casa (07/12/2026): the Nuviofy side menu follows Nuvio Arc: Scout, TV, Home, Movies,
 // Series, Search, Library, Settings. Agenda and Profile stay on the top bar only.
 static const int LAT_ORDEM[MENU_N] = {
   MENU_EXPLORAR, MENU_GUIA, MENU_INICIO, MENU_FILMES, MENU_SERIES, MENU_BUSCAR,
-  MENU_BIBLIOTECA, MENU_AJUSTES, MENU_AGENDA, MENU_PERFIL
+  MENU_BIBLIOTECA, MENU_AJUSTES, MENU_AGENDA, MENU_PERFIL, MENU_RBTV
 };
 static int tvOrd(int i) { return lat ? LAT_ORDEM[i] : TV_ORDEM[i]; }
 static int tvMostra(int d) { return lat ? (d != MENU_AGENDA && d != MENU_PERFIL) : mostra(d); }
@@ -1537,7 +1537,7 @@ static int topoLista(int *ordem) {
   if (ajustes_home_nuviofy()) {
     // Casa (2026-12-11): Discover (the Scout page) joins the top bar, right after Home.
     // Casa (2026-12-12): and so does TV, which from the top of the home could not be reached at all.
-    static const int NUV[] = { MENU_INICIO, MENU_EXPLORAR, MENU_GUIA, MENU_FILMES, MENU_SERIES, MENU_BUSCAR, MENU_AJUSTES };
+    static const int NUV[] = { MENU_INICIO, MENU_EXPLORAR, MENU_GUIA, MENU_RBTV, MENU_FILMES, MENU_SERIES, MENU_BUSCAR, MENU_AJUSTES };
     for (i = 0; i < (int)(sizeof NUV / sizeof NUV[0]); i++) if (mostra(NUV[i])) ordem[n++] = NUV[i];
     return n;
   }

@@ -21,6 +21,7 @@
 #include "ponteiro.h"
 #include "app.h"
 #include "rbtv.h"
+#include "rbtvui.h"
 #include "teclavoltar.h"
 #include "deeplink.h"
 #include "telefoneui.h"
@@ -892,7 +893,7 @@ static int sair = 0;
 const char *app_tela_nome(void) {
   static const char *const NOMES[] = {
     "login", "escolha-perfil", "home", "explorar", "guia", "busca", "biblioteca", "perfil",
-    "ajustes", "diagnostico", "player", "social", "addons", "agenda", "livetv-diag", "plugins"
+    "ajustes", "diagnostico", "player", "social", "addons", "agenda", "audio-calib", "livetv-diag", "plugins", "rbtv"
   };
   if (stream_folha_aberta()) return "fontes";
   if (episodios_aberto()) return "episodios";
@@ -1132,6 +1133,7 @@ static void trocarTela(Tela nova) {
     case TELA_AJUSTES:    ajustes_iniciar();    break;
     case TELA_DIAGNOSTICO: diagnostico_iniciar(); break;
     case TELA_LIVETV_DIAG: livetvdiag_iniciar(); break;
+    case TELA_RBTV:      rbtvui_abrir(); break;
     case TELA_AUDIO_CALIB: audcalib_iniciar(); break;
     default: break;
   }
@@ -4101,10 +4103,14 @@ static void perfilAbrirSessao(int antes) {
   perfilSessaoAplicada = sessao;
 }
 
-// RBTV+ fork: StevenBlack hosts ad blocking, fetched once at start-up on a worker thread.
+// Keep the in-memory hosts set fresh while the app is open. Failed refreshes
+// retain the last successful set; the EXTRA domains remain blocked at all times.
 static void *rbtvAdWorker(void *arg) {
   (void)arg;
-  rbtv_adblock_iniciar();
+  for (;;) {
+    rbtv_adblock_iniciar();
+    for (int minute = 0; minute < 24 * 60; minute++) sleep(60);
+  }
   return NULL;
 }
 
@@ -4932,6 +4938,7 @@ void app_evento(const SDL_Event *e) {
     case TELA_AJUSTES:    ajustes_evento(e);    break;
     case TELA_DIAGNOSTICO: diagnostico_evento(e); break;
     case TELA_LIVETV_DIAG: livetvdiag_evento(e); break;
+    case TELA_RBTV:      rbtvui_evento(e); break;
     case TELA_AUDIO_CALIB: audcalib_evento(e); break;
     default:              home_evento(e);       break;
   }
@@ -5891,6 +5898,7 @@ void app_atualizar(float dt, Uint32 agora) {
               || (tela == TELA_SOCIAL      && amigoperfil_quer_sair())
               || (tela == TELA_AJUSTES    && ajustes_quer_sair())
               || (tela == TELA_DIAGNOSTICO && diagnostico_quer_sair());
+    if (tela == TELA_RBTV && rbtvui_quer_sair()) fechar = 1;
     if (fechar) {
       // ESQUERDA na borda abre a barra SOBRE a tela atual. Voltar continua
       // sendo a saída normal para a Home; assim o foco da tela não é perdido
@@ -5967,6 +5975,7 @@ void app_atualizar(float dt, Uint32 agora) {
         if (player_mini_ativo() && player_id_canal()[0]) guiaComCanalNoAr();
         else trocarTela(TELA_GUIA);
         break;
+      case MENU_RBTV:      trocarTela(TELA_RBTV); break;
       case MENU_EXPLORAR:   trocarTela(TELA_EXPLORAR);   break;
       case MENU_BUSCAR:     trocarTela(TELA_BUSCA);      break;
       case MENU_BIBLIOTECA: trocarTela(TELA_BIBLIOTECA); break;
@@ -7304,9 +7313,29 @@ void app_atualizar(float dt, Uint32 agora) {
     case TELA_AJUSTES:    ajustes_atualizar(dt, agora);    break;
     case TELA_DIAGNOSTICO: diagnostico_atualizar(dt, agora); break;
     case TELA_LIVETV_DIAG: livetvdiag_atualizar(dt, agora); break;
+    case TELA_RBTV:      rbtvui_atualizar(agora); break;
     case TELA_AUDIO_CALIB: audcalib_atualizar(agora); break;
     default:              home_painel_aberto(spainel_aberto());
                           home_atualizar(dt, agora);       break;
+  }
+  if (tela == TELA_RBTV) {
+    RbtvGame game; RbtvStream stream;
+    if (rbtvui_tocar(&game, &stream)) {
+      CatItem channel = {0};
+      int index;
+      snprintf(channel.imdb, sizeof channel.imdb, "rbtv:%lld", game.matchId);
+      snprintf(channel.tipo, sizeof channel.tipo, "channel");
+      snprintf(channel.titulo, sizeof channel.titulo, "%s vs %s", game.homeName, game.awayName);
+      snprintf(channel.genero, sizeof channel.genero, "%s · RBTV+", rbtv_esporte(game.sportType));
+      index = cat_acrescentar(&channel);
+      if (index >= 0) {
+        if (player_aberto()) player_encerrar();
+        video_definir_cabecalhos(stream.headers);
+        player_abrir(index, stream.url);
+        player_marcar_canal(&channel);
+        aguardandoFonte = 0;
+      }
+    }
   }
   // TRAILER NO DESTAQUE: so com a home na frente de tudo. A lista e a mesma
   // ordem de app_evento — o que come tecla antes da home tambem esta na
@@ -7409,6 +7438,7 @@ static void desenharTelaAtual(Uint32 agora) {
     case TELA_AJUSTES:    ajustes_desenhar(agora);    break;
     case TELA_DIAGNOSTICO: diagnostico_desenhar(agora); break;
     case TELA_LIVETV_DIAG: livetvdiag_desenhar(agora); break;
+    case TELA_RBTV:      rbtvui_desenhar(); break;
     case TELA_AUDIO_CALIB: audcalib_desenhar(agora); break;
     default:              home_desenhar(agora);       break;
   }
