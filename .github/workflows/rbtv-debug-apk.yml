@@ -16,6 +16,8 @@ jobs:
           java-version: '17'
       - name: Install Android build packages
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;27.2.12479018' 'platforms;android-35' 'build-tools;35.0.0' 'cmake;3.22.1'
+      - name: Install artwork converter
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Build native dependencies
         env:
           NUVIO_ANDROID_JOBS: '3'
