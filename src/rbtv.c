@@ -688,7 +688,11 @@ int rbtv_streams(const RbtvGame *game, RbtvStreams *out) {
             RbtvStream o = lista[i];
             if (r.name[0]) snprintf(o.name, sizeof o.name, "%s", r.name);
             snprintf(o.url, sizeof o.url, "%s", decoded);
-            if (r.headers[0]) snprintf(o.headers, sizeof o.headers, "%s", r.headers);
+            /* The CDN requires the RBTV request headers even when stream detail
+               supplies no per-stream headers. Keep any provided overrides last. */
+            snprintf(o.headers, sizeof o.headers,
+                     "User-Agent: %s\r\nOrigin: %s\r\nReferer: %s\r\n%s",
+                     RBTV_UA, RBTV_ORIGIN, RBTV_REFERER, r.headers);
             fim[m++] = o;
           }
         }
